@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student PDF Tools</title>
+  <meta name="description" content="Free browser-based PDF editor - upload, annotate, add images, draw, and download. No account required.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-elevated: #161b22;
+      --panel: #21262d;
+      --border: #30363d;
+      --fg: #e6edf3;
+      --fg-muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-hover: #79b8ff;
+      --success: #3fb950;
+      --danger: #f85149;
+      --warning: #d29922;
+      --radius: 10px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    header {
+      background: linear-gradient(180deg, #1c2128 0%, var(--bg) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .header-content { max-width: 1400px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    h1 { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+    .logo { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent), #a371f7); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; }
+    .header-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.2rem; font-size: 0.9rem; font-weight: 500; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: all 0.15s; font-family: inherit; text-decoration: none; }
+    .btn-primary { background: var(--accent); color: var(--bg); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--panel); color: var(--fg); border-color: var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-ghost { background: transparent; color: var(--fg-muted); border: none; padding: 0.5rem 1rem; }
+    .btn-ghost:hover { color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    main { flex: 1; max-width: 1400px; width: 100%; margin: 0 auto; padding: 2rem; display: grid; grid-template-columns: 320px 1fr; gap: 2rem; }
+    .sidebar { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; height: fit-content; position: sticky; top: 90px; }
+    .sidebar-section { margin-bottom: 1.5rem; }
+    .sidebar-section:last-child { margin-bottom: 0; }
+    .sidebar-title { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-muted); margin-bottom: 0.75rem; }
+    .file-dropzone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 2rem; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+    .file-dropzone:hover, .file-dropzone.drag-over { border-color: var(--accent); background: rgba(88,166,255,0.05); }
+    .file-dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .dropzone-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .dropzone-text { color: var(--fg-muted); font-size: 0.9rem; }
+    .file-info { display: none; align-items: center; gap: 0.75rem; padding: 1rem; background: var(--bg); border-radius: var(--radius); border: 1px solid var(--border); }
+    .file-info.show { display: flex; }
+    .file-info-icon { font-size: 1.5rem; }
+    .file-info-name { flex: 1; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-info-size { font-size: 0.75rem; color: var(--fg-muted); }
+    .file-info-clear { color: var(--danger); background: none; border: none; cursor: pointer; padding: 0.25rem; font-size: 1.2rem; line-height: 1; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .tool-btn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--fg); cursor: pointer; transition: all 0.15s; font-size: 1.1rem; }
+    .tool-btn:hover { background: var(--border); color: var(--accent); }
+    .tool-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .tool-divider { width: 1px; background: var(--border); margin: 0 0.25rem; }
+    .color-picker { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .color-option { width: 24px; height: 24px; border-radius: 6px; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; }
+    .color-option:hover { transform: scale(1.15); }
+    .color-option.active { border-color: var(--fg); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
+    .slider { width: 100%; accent-color: var(--accent); }
+    .slider-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--fg-muted); margin-bottom: 0.25rem; }
+    .page-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .page-input { width: 60px; text-align: center; padding: 0.4rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--fg); font-family: inherit; }
+    .canvas-container { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; min-height: 600px; }
+    .canvas-wrapper { display: flex; justify-content: center; align-items: flex-start; padding: 2rem; background: #0d1117; overflow: auto; min-height: 600px; }
+    .pdf-page { box-shadow: var(--shadow); background: white; max-width: 100%; }
+    .pdf-page canvas { display: block; width: 100%; height: auto; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 500px; color: var(--fg-muted); text-align: center; padding: 2rem; }
+    .empty-state-icon { font-size: 4rem; margin-bottom: 1rem; opacity: 0.5; }
+    .empty-state-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--fg); }
+    .empty-state-desc { max-width: 300px; line-height: 1.6; }
+    .annotation-layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+    .annotation { position: absolute; pointer-events: auto; }
+    .annotation.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .annotation-text { min-width: 120px; min-height: 40px; padding: 0.5rem; background: rgba(255,255,255,0.95); border: 1px solid var(--border); border-radius: 6px; font-size: 14px; line-height: 1.4; resize: both; overflow: auto; color: var(--ink); font-family: inherit; }
+    .annotation-image { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: var(--shadow); }
+    .annotation-drawing { touch-action: none; }
+    .handles { position: absolute; top: -8px; left: -8px; right: -8px; bottom: -8px; pointer-events: none; }
+    .handle { position: absolute; width: 12px; height: 12px; background: var(--accent); border: 2px solid var(--bg); border-radius: 50%; pointer-events: auto; cursor: se-resize; }
+    .handle.nw { top: -6px; left: -6px; cursor: nw-resize; }
+    .handle.ne { top: -6px; right: -6px; cursor: ne-resize; }
+    .handle.sw { bottom: -6px; left: -6px; cursor: sw-resize; }
+    .handle.se { bottom: -6px; right: -6px; cursor: se-resize; }
+    .rotate-handle { top: -28px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background: var(--warning); border-radius: 50%; cursor: grab; }
+    .delete-btn { position: absolute; top: -18px; right: -18px; width: 24px; height: 24px; background: var(--danger); border: none; border-radius: 50%; color: white; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); }
+    .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.5rem; display: flex; align-items: center; gap: 0.75rem; box-shadow: var(--shadow); transform: translateX(400px); transition: transform 0.3s; z-index: 1000; }
+    .toast.show { transform: translateX(0); }
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.info { border-left: 4px solid var(--accent); }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 2000; opacity: 0; visibility: hidden; transition: all 0.2s; }
+    .modal.show { opacity: 1; visibility: visible; }
+    .modal-content { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; max-width: 500px; width: 90%; max-height: 80vh; overflow: auto; }
+    .modal-title { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+      .sidebar { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+      .toolbar { flex-wrap: wrap; }
+    }
+    @media (max-width: 640px) {
+      header { padding: 1rem; }
+      main { padding: 1rem; }
+      .sidebar { grid-template-columns: 1fr; }
+      .canvas-wrapper { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h1><span class="logo">📄</span> Student PDF Tools</h1>
+      <div class="header-actions">
+        <a href="https://github.com/Danush-Aries/student-pdf-tools" target="_blank" class="btn btn-ghost">GitHub</a>
+        <a href="https://danush-aries.github.io" target="_blank" class="btn btn-ghost">More Tools</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <section class="sidebar-section">
+        <div class="sidebar-title">📁 Load PDF</div>
+        <div class="file-dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept=".pdf">
+          <div class="dropzone-icon">📄</div>
+          <div class="dropzone-text">Click or drag PDF here</div>
+        </div>
+        <div class="file-info" id="fileInfo">
+          <span class="file-info-icon">📄</span>
+          <span class="file-info-name" id="fileName"></span>
+          <span class="file-info-size" id="fileSize"></span>
+          <button class="file-info-clear" id="clearFile" title="Remove PDF">✕</button>
+        </div>
+      </section>
+
+      <section class="sidebar-section">
+        <div class="sidebar-title">🎨 Tools</div>
+        <div class="toolbar" role="toolbar" aria-label="Annotation tools">
+          <button class="tool-btn" id="toolSelect" title="Select/Move (V)" data-tool="select">🖱️</button>
+          <button class="tool-btn" id="toolText" title="Add Text (T)" data-tool="text">📝</button>
+          <button class="tool-btn" id="toolImage" title="Add Image (I)" data-tool="image">🖼️</button>
+          <button class="tool-btn" id="toolDraw" title="Free Draw (D)" data-tool="draw">✏️</button>
+          <button class="tool-btn" id="toolHighlight" title="Highlight (H)" data-tool="highlight">🖍️</button>
+          <button class="tool-btn" id="toolRect" title="Rectangle (R)" data-tool="rect">◻️</button>
+          <button class="tool-btn" id="toolArrow" title="Arrow (A)" data-tool="arrow">➡️</button>
+          <div class="tool-divider"></div>
+          <button class="tool-btn" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+          <button class="tool-btn" id="redoBtn" title="Redo (Ctrl+Y)">↷</button>
+          <button class="tool-btn" id="deleteBtn" title="Delete Selected (Del)" disabled>🗑️</button>
+        </div>
+      </section>
+
+      <section class="sidebar-section">
+        <div class="sidebar-title">🎨 Colors</div>
+        <div class="color-picker" id="strokeColors" role="radiogroup" aria-label="Stroke color">
+          <div class="color-option active" data-color="#000000" style="background:#000" title="Black"></div>
+          <div class="color-option" data-color="#ff0000" style="background:#f00" title="Red"></div>
+          <div class="color-option" data-color="#00aa00" style="background:#0a0" title="Green"></div>
+          <div class="color-option" data-color="#0066ff" style="background:#06f" title="Blue"></div>
+          <div class="color-option" data-color="#ff8800" style="background:#f80" title="Orange"></div>
+          <div class="color-option" data-color="#aa00aa" style="background:#a0a" title="Purple"></div>
+          <div class="color-option" data-color="#ff00aa" style="background:#f0a" title="Pink"></div>
+          <div class="color-option" data-color="#00aaaa" style="background:#0aa" title="Cyan"></div>
+        </div>
+        <div class="color-picker" id="fillColors" role="radiogroup" aria-label="Fill color" style="margin-top:0.5rem">
+          <div class="color-option active" data-color="transparent" style="background:linear-gradient(45deg,#fff 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff 75%),linear-gradient(45deg,#fff 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#fff 75%);background-size:10px 10px;background-position:0 0,0 5px,5px 0,5px 5px" title="Transparent"></div>
+          <div class="color-option" data-color="#ffff0080" style="background:#ff08" title="Yellow"></div>
+          <div class="color-option" data-color="#00ff0080" style="background:#0f08" title="Green"></div>
+          <div class="color-option" data-color="#0088ff80" style="background:#08f8" title="Blue"></div>
+          <div class="color-option" data-color="#ff000080" style="background:#f008" title="Red"></div>
+          <div class="color-option" data-color="#ff880080" style="background:#f808" title="Orange"></div>
+          <div class="color-option" data-color="#aa00aa80" style="background:#a0a8" title="Purple"></div>
+        </div>
+      </section>
+
+      <section class="sidebar-section">
+        <div class="sidebar-title">✏️ Stroke Width</div>
+        <div class="slider-label"><span>Thin</span><span id="strokeValue">2px</span><span>Thick</span></div>
+        <input type="range" class="slider" id="strokeWidth" min="1" max="20" value="2">
+      </section>
+
+      <section class="sidebar-section">
+        <div class="sidebar-title">📄 Pages</div>
+        <div class="page-nav">
+          <button class="tool-btn" id="prevPage" title="Previous Page">◀</button>
+          <input type="number" class="page-input" id="pageInput" value="1" min="1" max="1">
+          <span class="mono" id="pageTotal">/ 1</span>
+          <button class="tool-btn" id="nextPage" title="Next Page">▶</button>
+        </div>
+      </section>
+
+      <section class="sidebar-section">
+        <div class="sidebar-title">💾 Export</div>
+        <button class="btn btn-primary" id="downloadBtn" style="width:100%" disabled>Download PDF</button>
+        <button class="btn btn-secondary" id="downloadAnnotatedBtn" style="width:100%;margin-top:0.5rem" disabled>Download with Annotations</button>
+      </section>
+    </aside>
+
+    <section class="canvas-container">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-state-icon">📄</div>
+          <h2 class="empty-state-title">Drop a PDF to start editing</h2>
+          <p class="empty-state-desc">Add text, images, drawings, highlights, shapes, and arrows. All processing happens in your browser — no uploads, no accounts, completely free.</p>
+        </div>
+        <div class="pdf-viewer" id="pdfViewer" style="display:none">
+          <div class="annotation-layer" id="annotationLayer"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+  <div class="modal" id="imageModal">
+    <div class="modal-content">
+      <h2 class="modal-title">Add Image</h2>
+      <p style="color:var(--fg-muted);margin-bottom:1rem">Click to select an image file, or paste from clipboard (Ctrl+V)</p>
+      <input type="file" id="imageInput" accept="image/*" style="width:100%;padding:0.5rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--fg)">
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelImage">Cancel</button>
+        <button class="btn btn-primary" id="confirmImage" disabled>Add Image</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.mjs';
+    import { PDFDocument, rgb, degrees } from 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.mjs';
+
+    // State
+    let pdfDoc = null;
+    let currentPage = 1;
+    let totalPages = 0;
+    let scale = 1.5;
+    let annotations = []; // per page: {page, elements: []}
+    let history = [];
+    let historyIndex = -1;
+    let currentTool = 'select';
+    let strokeColor = '#000000';
+    let fillColor = 'transparent';
+    let strokeWidth = 2;
+    let isDrawing = false;
+    let drawPath = [];
+    let selectedAnnotation = null;
+    let dragState = null;
+    let imageToPlace = null;
+
+    // DOM
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const clearFile = document.getElementById('clearFile');
+    const emptyState = document.getElementById('emptyState');
+    const pdfViewer = document.getElementById('pdfViewer');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const annotationLayer = document.getElementById('annotationLayer');
+    const pageInput = document.getElementById('pageInput');
+    const pageTotal = document.getElementById('pageTotal');
+    const prevPage = document.getElementById('prevPage');
+    const nextPage = document.getElementById('nextPage');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const downloadAnnotatedBtn = document.getElementById('downloadAnnotatedBtn');
+    const toast = document.getElementById('toast');
+    const imageModal = document.getElementById('imageModal');
+    const imageInput = document.getElementById('imageInput');
+    const cancelImage = document.getElementById('cancelImage');
+    const confirmImage = document.getElementById('confirmImage');
+    const strokeWidthInput = document.getElementById('strokeWidth');
+    const strokeValue = document.getElementById('strokeValue');
+
+    // Tool buttons
+    const toolButtons = {
+      select: document.getElementById('toolSelect'),
+      text: document.getElementById('toolText'),
+      image: document.getElementById('toolImage'),
+      draw: document.getElementById('toolDraw'),
+      highlight: document.getElementById('toolHighlight'),
+      rect: document.getElementById('toolRect'),
+      arrow: document.getElementById('toolArrow'),
+    };
+    const undoBtn = document.getElementById('undoBtn');
+    const redoBtn = document.getElementById('redoBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    // Color pickers
+    document.querySelectorAll('.color-option[data-color]').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const color = opt.dataset.color;
+        if (opt.parentElement.id === 'strokeColors') {
+          strokeColor = color;
+          document.querySelectorAll('#strokeColors .color-option').forEach(o => o.classList.toggle('active', o === opt));
+        } else {
+          fillColor = color;
+          document.querySelectorAll('#fillColors .color-option').forEach(o => o.classList.toggle('active', o === opt));
+        }
+      });
+    });
+
+    // Tool selection
+    Object.entries(toolButtons).forEach(([tool, btn]) => {
+      btn.addEventListener('click', () => setTool(tool));
+    });
+
+    function setTool(tool) {
+      currentTool = tool;
+      Object.entries(toolButtons).forEach(([t, btn]) => btn.classList.toggle('active', t === tool));
+      canvasWrapper.style.cursor = tool === 'draw' || tool === 'highlight' ? 'crosshair' : tool === 'text' ? 'text' : tool === 'image' ? 'copy' : 'default';
+      if (tool !== 'select') selectedAnnotation = null;
+      updateDeleteBtn();
+      renderAnnotations();
+    }
+
+    function updateDeleteBtn() {
+      deleteBtn.disabled = !selectedAnnotation;
+    }
+
+    // History management
+    function saveState() {
+      const state = JSON.parse(JSON.stringify(annotations));
+      history = history.slice(0, historyIndex + 1);
+      history.push(state);
+      historyIndex = history.length - 1;
+      if (history.length > 50) { history.shift(); historyIndex--; }
+      updateUndoRedo();
+    }
+
+    function updateUndoRedo() {
+      undoBtn.disabled = historyIndex <= 0;
+      redoBtn.disabled = historyIndex >= history.length - 1;
+    }
+
+    function undo() {
+      if (historyIndex > 0) {
+        historyIndex--;
+        annotations = JSON.parse(JSON.stringify(history[historyIndex]));
+        renderAnnotations();
+        updateUndoRedo();
+      }
+    }
+
+    function redo() {
+      if (historyIndex < history.length - 1) {
+        historyIndex++;
+        annotations = JSON.parse(JSON.stringify(history[historyIndex]));
+        renderAnnotations();
+        updateUndoRedo();
+      }
+    }
+
+    undoBtn.addEventListener('click', undo);
+    redoBtn.addEventListener('click', redo);
+    deleteBtn.addEventListener('click', () => {
+      if (selectedAnnotation) {
+        const pageAnn = annotations.find(a => a.page === currentPage);
+        if (pageAnn) {
+          pageAnn.elements = pageAnn.elements.filter(e => e !== selectedAnnotation);
+          if (pageAnn.elements.length === 0) {
+            annotations = annotations.filter(a => a.page !== currentPage);
+          }
+          selectedAnnotation = null;
+          saveState();
+          renderAnnotations();
+          updateDeleteBtn();
+        }
+      }
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+        if (e.key === 'y') { e.preventDefault(); redo(); }
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedAnnotation) { deleteBtn.click(); }
+      }
+      if (e.key === 'v') setTool('select');
+      if (e.key === 't') setTool('text');
+      if (e.key === 'i') setTool('image');
+      if (e.key === 'd') setTool('draw');
+      if (e.key === 'h') setTool('highlight');
+      if (e.key === 'r') setTool('rect');
+      if (e.key === 'a') setTool('arrow');
+    });
+
+    // Stroke width
+    strokeWidthInput.addEventListener('input', (e) => {
+      strokeWidth = parseInt(e.target.value);
+      strokeValue.textContent = strokeWidth + 'px';
+    });
+
+    // File handling
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag-over'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+    clearFile.addEventListener('click', (e) => { e.stopPropagation(); clearPDF(); });
+
+    async function handleFile(file) {
+      if (file.type !== 'application/pdf') { showToast('Please select a PDF file', 'error'); return; }
+      showToast('Loading PDF...', 'info');
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        totalPages = pdfDoc.numPages;
+        currentPage = 1;
+        annotations = [];
+        history = [];
+        historyIndex = -1;
+        saveState();
+        pageInput.max = totalPages;
+        pageTotal.textContent = '/ ' + totalPages;
+        pageInput.value = 1;
+        emptyState.style.display = 'none';
+        pdfViewer.style.display = 'block';
+        fileName.textContent = file.name;
+        fileSize.textContent = formatBytes(file.size);
+        dropzone.style.display = 'none';
+        fileInfo.classList.add('show');
+        downloadBtn.disabled = false;
+        downloadAnnotatedBtn.disabled = false;
+        Object.values(toolButtons).forEach(b => b.disabled = false);
+        await renderPage(currentPage);
+        showToast('PDF loaded successfully', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to load PDF', 'error');
+      }
+    }
+
+    function clearPDF() {
+      pdfDoc = null;
+      currentPage = 1;
+      totalPages = 0;
+      annotations = [];
+      history = [];
+      historyIndex = -1;
+      emptyState.style.display = 'flex';
+      pdfViewer.style.display = 'none';
+      dropzone.style.display = 'block';
+      fileInfo.classList.remove('show');
+      fileInput.value = '';
+      downloadBtn.disabled = true;
+      downloadAnnotatedBtn.disabled = true;
+      Object.values(toolButtons).forEach(b => b.disabled = true);
+      annotationLayer.innerHTML = '';
+      pageInput.value = 1;
+      pageTotal.textContent = '/ 1';
+      showToast('PDF cleared', 'info');
+    }
+
+    // Page rendering
+    async function renderPage(pageNum) {
+      if (!pdfDoc) return;
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.className = 'pdf-page';
+      await page.render({ canvasContext: context, viewport }).promise;
+
+      // Clear viewer and add new canvas
+      pdfViewer.innerHTML = '';
+      pdfViewer.appendChild(canvas);
+      pdfViewer.appendChild(annotationLayer);
+      annotationLayer.innerHTML = '';
+
+      // Position annotation layer
+      const rect = canvas.getBoundingClientRect();
+      annotationLayer.style.width = rect.width + 'px';
+      annotationLayer.style.height = rect.height + 'px';
+      annotationLayer.style.left = canvas.offsetLeft + 'px';
+      annotationLayer.style.top = canvas.offsetTop + 'px';
+
+      renderAnnotations();
+    }
+
+    // Navigation
+    pageInput.addEventListener('change', () => {
+      const page = Math.max(1, Math.min(totalPages, parseInt(pageInput.value) || 1));
+      if (page !== currentPage) {
+        currentPage = page;
+        pageInput.value = currentPage;
+        renderPage(currentPage);
+      }
+    });
+    prevPage.addEventListener('click', () => { if (currentPage > 1) { currentPage--; pageInput.value = currentPage; renderPage(currentPage); } });
+    nextPage.addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; pageInput.value = currentPage; renderPage(currentPage); } });
+
+    // Annotation rendering
+    function renderAnnotations() {
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) { annotationLayer.innerHTML = ''; return; }
+      annotationLayer.innerHTML = '';
+      pageAnn.elements.forEach((ann, idx) => {
+        const el = createAnnotationElement(ann, idx);
+        annotationLayer.appendChild(el);
+      });
+    }
+
+    function createAnnotationElement(ann, idx) {
+      const div = document.createElement('div');
+      div.className = 'annotation' + (ann === selectedAnnotation ? ' selected' : '');
+      div.style.left = ann.x + 'px';
+      div.style.top = ann.y + 'px';
+      div.style.width = ann.width + 'px';
+      div.style.height = ann.height + 'px';
+      div.style.transform = `rotate(${ann.rotation || 0}deg)`;
+      div.style.transformOrigin = 'center center';
+      div.dataset.index = idx;
+
+      // Delete button
+      const delBtn = document.createElement('button');
+      delBtn.className = 'delete-btn';
+      delBtn.innerHTML = '✕';
+      delBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteAnnotation(idx); });
+      div.appendChild(delBtn);
+
+      // Resize handles
+      const handles = document.createElement('div');
+      handles.className = 'handles';
+      ['nw','ne','sw','se'].forEach(pos => {
+        const h = document.createElement('div');
+        h.className = 'handle ' + pos;
+        h.dataset.pos = pos;
+        h.addEventListener('mousedown', (e) => startResize(e, idx, pos));
+        handles.appendChild(h);
+      });
+      // Rotate handle
+      const rot = document.createElement('div');
+      rot.className = 'handle rotate-handle';
+      rot.addEventListener('mousedown', (e) => startRotate(e, idx));
+      handles.appendChild(rot);
+      div.appendChild(handles);
+
+      // Content based on type
+      if (ann.type === 'text') {
+        const textarea = document.createElement('textarea');
+        textarea.className = 'annotation-text';
+        textarea.value = ann.text;
+        textarea.style.color = ann.color;
+        textarea.style.fontSize = ann.fontSize + 'px';
+        textarea.style.background = ann.background || 'rgba(255,255,255,0.95)';
+        textarea.addEventListener('input', (e) => { ann.text = e.target.value; });
+        textarea.addEventListener('blur', () => saveState());
+        textarea.addEventListener('mousedown', (e) => e.stopPropagation());
+        div.appendChild(textarea);
+      } else if (ann.type === 'image') {
+        const img = document.createElement('img');
+        img.className = 'annotation-image';
+        img.src = ann.src;
+        img.addEventListener('mousedown', (e) => e.stopPropagation());
+        div.appendChild(img);
+      } else if (ann.type === 'draw' || ann.type === 'highlight') {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'annotation-drawing';
+        canvas.width = ann.width;
+        canvas.height = ann.height;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = ann.strokeWidth;
+        ctx.strokeStyle = ann.color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (ann.type === 'highlight') ctx.globalCompositeOperation = 'multiply';
+        redrawPath(ctx, ann.path);
+        div.appendChild(canvas);
+      } else if (ann.type === 'rect') {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'annotation-drawing';
+        canvas.width = ann.width;
+        canvas.height = ann.height;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = ann.strokeWidth;
+        ctx.strokeStyle = ann.color;
+        if (ann.fill !== 'transparent') ctx.fillStyle = ann.fill;
+        ctx.strokeRect(0, 0, ann.width, ann.height);
+        if (ann.fill !== 'transparent') ctx.fillRect(0, 0, ann.width, ann.height);
+        div.appendChild(canvas);
+      } else if (ann.type === 'arrow') {
+        const canvas = document.createElement('canvas');
+        canvas.className = 'annotation-drawing';
+        canvas.width = ann.width;
+        canvas.height = ann.height;
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = ann.strokeWidth;
+        ctx.strokeStyle = ann.color;
+        ctx.fillStyle = ann.color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        drawArrow(ctx, 0, ann.height/2, ann.width, ann.height/2, ann.strokeWidth);
+        div.appendChild(canvas);
+      }
+
+      // Drag to move
+      div.addEventListener('mousedown', (e) => startDrag(e, idx));
+      div.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectAnnotation(idx);
+      });
+
+      return div;
+    }
+
+    function selectAnnotation(idx) {
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (pageAnn) {
+        selectedAnnotation = pageAnn.elements[idx];
+        updateDeleteBtn();
+        renderAnnotations();
+      }
+    }
+
+    function deleteAnnotation(idx) {
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (pageAnn) {
+        pageAnn.elements.splice(idx, 1);
+        if (pageAnn.elements.length === 0) annotations = annotations.filter(a => a.page !== currentPage);
+        selectedAnnotation = null;
+        updateDeleteBtn();
+        saveState();
+        renderAnnotations();
+      }
+    }
+
+    // Drag to move
+    function startDrag(e, idx) {
+      if (e.target.classList.contains('handle') || e.target.classList.contains('delete-btn') || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'CANVAS' || e.target.tagName === 'IMG') return;
+      e.preventDefault();
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[idx];
+      const rect = annotationLayer.getBoundingClientRect();
+      dragState = { idx, startX: e.clientX - rect.left, startY: e.clientY - rect.top, origX: ann.x, origY: ann.y };
+      document.addEventListener('mousemove', onDragMove);
+      document.addEventListener('mouseup', onDragEnd);
+    }
+
+    function onDragMove(e) {
+      if (!dragState) return;
+      const rect = annotationLayer.getBoundingClientRect();
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[dragState.idx];
+      ann.x = dragState.origX + (e.clientX - rect.left - dragState.startX);
+      ann.y = dragState.origY + (e.clientY - rect.top - dragState.startY);
+      renderAnnotations();
+    }
+
+    function onDragEnd() {
+      if (dragState) { saveState(); dragState = null; }
+      document.removeEventListener('mousemove', onDragMove);
+      document.removeEventListener('mouseup', onDragEnd);
+    }
+
+    // Resize
+    function startResize(e, idx, pos) {
+      e.preventDefault(); e.stopPropagation();
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[idx];
+      const rect = annotationLayer.getBoundingClientRect();
+      dragState = { idx, pos, startX: e.clientX - rect.left, startY: e.clientY - rect.top, origX: ann.x, origY: ann.y, origW: ann.width, origH: ann.height };
+      document.addEventListener('mousemove', onResizeMove);
+      document.addEventListener('mouseup', onDragEnd);
+    }
+
+    function onResizeMove(e) {
+      if (!dragState || dragState.pos === 'rotate') return;
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[dragState.idx];
+      const dx = e.clientX - (annotationLayer.getBoundingClientRect().left + dragState.startX);
+      const dy = e.clientY - (annotationLayer.getBoundingClientRect().top + dragState.startY);
+      if (dragState.pos.includes('w')) { ann.x = dragState.origX + dx; ann.width = Math.max(20, dragState.origW - dx); }
+      else { ann.width = Math.max(20, dragState.origW + dx); }
+      if (dragState.pos.includes('n')) { ann.y = dragState.origY + dy; ann.height = Math.max(20, dragState.origH - dy); }
+      else { ann.height = Math.max(20, dragState.origH + dy); }
+      renderAnnotations();
+    }
+
+    // Rotate
+    function startRotate(e, idx) {
+      e.preventDefault(); e.stopPropagation();
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[idx];
+      const rect = annotationLayer.getBoundingClientRect();
+      const cx = ann.x + ann.width / 2;
+      const cy = ann.y + ann.height / 2;
+      dragState = { idx, rotate: true, cx, cy, startAngle: Math.atan2(e.clientY - rect.top - cy, e.clientX - rect.left - cx), origRotation: ann.rotation || 0 };
+      document.addEventListener('mousemove', onRotateMove);
+      document.addEventListener('mouseup', onDragEnd);
+    }
+
+    function onRotateMove(e) {
+      if (!dragState || !dragState.rotate) return;
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[dragState.idx];
+      const angle = Math.atan2(e.clientY - (annotationLayer.getBoundingClientRect().top + dragState.cy), e.clientX - (annotationLayer.getBoundingClientRect().left + dragState.cx));
+      ann.rotation = dragState.origRotation + (angle - dragState.startAngle) * 180 / Math.PI;
+      renderAnnotations();
+    }
+
+    // Canvas drawing helpers
+    function redrawPath(ctx, path) {
+      if (!path || path.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+      ctx.stroke();
+    }
+
+    function drawArrow(ctx, fromX, fromY, toX, toY, size) {
+      const angle = Math.atan2(toY - fromY, toX - fromX);
+      const headLen = Math.max(10, size * 3);
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI/6), toY - headLen * Math.sin(angle - Math.PI/6));
+      ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI/6), toY - headLen * Math.sin(angle + Math.PI/6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Canvas interactions for drawing tools
+    let drawCanvas = null;
+    let drawCtx = null;
+
+    canvasWrapper.addEventListener('mousedown', (e) => {
+      if (currentTool === 'select' || currentTool === 'image' || currentTool === 'text') return;
+      if (e.target !== canvasWrapper && e.target !== pdfViewer && !e.target.classList.contains('pdf-page')) return;
+
+      const pageAnn = annotations.find(a => a.page === currentPage) || { page: currentPage, elements: [] };
+      if (!annotations.find(a => a.page === currentPage)) { annotations.push(pageAnn); }
+
+      const canvasRect = pdfViewer.querySelector('canvas').getBoundingClientRect();
+      const x = e.clientX - canvasRect.left;
+      const y = e.clientY - canvasRect.top;
+
+      if (currentTool === 'draw' || currentTool === 'highlight') {
+        isDrawing = true;
+        drawPath = [{ x, y }];
+      } else if (currentTool === 'rect' || currentTool === 'arrow') {
+        isDrawing = true;
+        drawPath = [{ x, y }];
+        // Create temporary annotation
+        const ann = {
+          type: currentTool,
+          x, y,
+          width: 1, height: 1,
+          color: currentTool === 'rect' ? strokeColor : strokeColor,
+          fill: currentTool === 'rect' ? fillColor : 'transparent',
+          strokeWidth,
+          path: [{ x, y }]
+        };
+        pageAnn.elements.push(ann);
+        selectedAnnotation = ann;
+      } else if (currentTool === 'text') {
+        // Create text annotation at click position
+        const ann = {
+          type: 'text',
+          x, y,
+          width: 200, height: 50,
+          text: '',
+          color: strokeColor,
+          background: fillColor !== 'transparent' ? fillColor : 'rgba(255,255,255,0.95)',
+          fontSize: 14,
+          rotation: 0
+        };
+        pageAnn.elements.push(ann);
+        selectedAnnotation = ann;
+        saveState();
+        renderAnnotations();
+        // Focus the textarea
+        setTimeout(() => {
+          const textarea = annotationLayer.querySelector('.annotation.selected textarea');
+          if (textarea) textarea.focus();
+        }, 0);
+      }
+    });
+
+    canvasWrapper.addEventListener('mousemove', (e) => {
+      if (!isDrawing) return;
+      const canvasRect = pdfViewer.querySelector('canvas').getBoundingClientRect();
+      const x = e.clientX - canvasRect.left;
+      const y = e.clientY - canvasRect.top;
+      drawPath.push({ x, y });
+
+      const pageAnn = annotations.find(a => a.page === currentPage);
+      if (!pageAnn) return;
+      const ann = pageAnn.elements[pageAnn.elements.length - 1];
+
+      if (currentTool === 'draw' || currentTool === 'highlight') {
+        ann.path = [...drawPath];
+        ann.x = Math.min(...drawPath.map(p => p.x));
+        ann.y = Math.min(...drawPath.map(p => p.y));
+        ann.width = Math.max(...drawPath.map(p => p.x)) - ann.x;
+        ann.height = Math.max(...drawPath.map(p => p.y)) - ann.y;
+        ann.color = strokeColor;
+        ann.strokeWidth = strokeWidth;
+      } else if (currentTool === 'rect' || currentTool === 'arrow') {
+        const x1 = drawPath[0].x, y1 = drawPath[0].y;
+        ann.x = Math.min(x1, x);
+        ann.y = Math.min(y1, y);
+        ann.width = Math.abs(x - x1);
+        ann.height = Math.abs(y - y1);
+      }
+      renderAnnotations();
+    });
+
+    canvasWrapper.addEventListener('mouseup', () => {
+      if (isDrawing) {
+        isDrawing = false;
+        saveState();
+      }
+    });
+
+    // Image modal
+    document.getElementById('toolImage').addEventListener('click', () => {
+      imageModal.classList.add('show');
+      imageInput.value = '';
+      confirmImage.disabled = true;
+    });
+    cancelImage.addEventListener('click', () => imageModal.classList.remove('show'));
+    imageInput.addEventListener('change', () => {
+      if (imageInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => { imageToPlace = e.target.result; confirmImage.disabled = false; };
+        reader.readAsDataURL(imageInput.files[0]);
+      }
+    });
+    confirmImage.addEventListener('click', () => {
+      if (imageToPlace) {
+        const pageAnn = annotations.find(a => a.page === currentPage) || { page: currentPage, elements: [] };
+        if (!annotations.find(a => a.page === currentPage)) annotations.push(pageAnn);
+        const ann = {
+          type: 'image',
+          x: 100, y: 100,
+          width: 200, height: 150,
+          src: imageToPlace,
+          rotation: 0
+        };
+        pageAnn.elements.push(ann);
+        selectedAnnotation = ann;
+        imageToPlace = null;
+        imageModal.classList.remove('show');
+        saveState();
+        renderAnnotations();
+      }
+    });
+
+    // Paste image from clipboard
+    document.addEventListener('paste', (e) => {
+      if (imageModal.classList.contains('show')) {
+        const items = e.clipboardData.items;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            const reader = new FileReader();
+            reader.onload = (ev) => { imageToPlace = ev.target.result; confirmImage.disabled = false; };
+            reader.readAsDataURL(file);
+            e.preventDefault();
+            break;
+          }
+        }
+      }
+    });
+
+    // Download original PDF
+    downloadBtn.addEventListener('click', () => {
+      if (!pdfDoc) return;
+      // We need to fetch the original file again - for simplicity, we'll just save the annotated version
+      downloadAnnotatedBtn.click();
+    });
+
+    // Download annotated PDF
+    downloadAnnotatedBtn.addEventListener('click', async () => {
+      if (!pdfDoc) return;
+      showToast('Generating PDF...', 'info');
+      try {
+        // Load original PDF into pdf-lib
+        const originalData = await (await fetch(pdfDoc._pdfInfo._data?.url || pdfDoc._pdfInfo._data?.data)).arrayBuffer();
+        const pdfDocLib = await PDFDocument.load(originalData);
+        const pages = pdfDocLib.getPages();
+
+        for (let i = 0; i < totalPages; i++) {
+          const pageAnn = annotations.find(a => a.page === i + 1);
+          if (!pageAnn) continue;
+          const page = pages[i];
+          const { width, height } = page.getSize();
+
+          for (const ann of pageAnn.elements) {
+            // Convert coordinates (annotation layer uses PDF page coordinates scaled)
+            const scaleX = width / page.getViewport({ scale: 1 }).width;
+            const scaleY = height / page.getViewport({ scale: 1 }).height;
+            // Actually, we need to match the rendering scale
+            const viewport = (await pdfDoc.getPage(i + 1)).getViewport({ scale });
+            const scaleFactor = width / viewport.width;
+
+            const x = ann.x * scaleFactor;
+            const y = height - (ann.y * scaleFactor) - (ann.height * scaleFactor);
+            const w = ann.width * scaleFactor;
+            const h = ann.height * scaleFactor;
+
+            if (ann.type === 'text') {
+              page.drawText(ann.text, {
+                x, y, size: ann.fontSize * scaleFactor,
+                color: rgb(...hexToRgb(ann.color)),
+                rotate: degrees(-(ann.rotation || 0))
+              });
+            } else if (ann.type === 'image') {
+              const imgBytes = await fetch(ann.src).then(r => r.arrayBuffer());
+              let img;
+              if (ann.src.startsWith('data:image/png')) img = await pdfDocLib.embedPng(imgBytes);
+              else img = await pdfDocLib.embedJpg(imgBytes);
+              page.drawImage(img, { x, y, width: w, height: h, rotate: degrees(-(ann.rotation || 0)) });
+            } else if (ann.type === 'draw' || ann.type === 'highlight') {
+              // Draw path as lines
+              if (ann.path && ann.path.length > 1) {
+                const pts = ann.path.map(p => ({ x: p.x * scaleFactor + x, y: height - (p.y * scaleFactor) - y }));
+                page.drawLines(pts, {
+                  color: rgb(...hexToRgb(ann.color)),
+                  thickness: ann.strokeWidth * scaleFactor,
+                  opacity: ann.type === 'highlight' ? 0.3 : 1
+                });
+              }
+            } else if (ann.type === 'rect') {
+              page.drawRectangle({ x, y, width: w, height: h, borderColor: rgb(...hexToRgb(ann.color)), borderWidth: ann.strokeWidth * scaleFactor, color: ann.fill !== 'transparent' ? rgb(...hexToRgb(ann.fill)) : undefined });
+            } else if (ann.type === 'arrow') {
+              // Draw line with arrowhead
+              const x2 = x + w;
+              const y2 = y + h/2;
+              page.drawLine({ start: { x, y: y + h/2 }, end: { x: x2, y: y2 }, color: rgb(...hexToRgb(ann.color)), thickness: ann.strokeWidth * scaleFactor });
+              // Arrowhead
+              const angle = Math.atan2(0, w);
+              const headLen = Math.max(10, ann.strokeWidth * scaleFactor * 3);
+              page.drawLines([
+                { x: x2, y: y2 },
+                { x: x2 - headLen * Math.cos(angle - Math.PI/6), y: y2 - headLen * Math.sin(angle - Math.PI/6) },
+                { x: x2 - headLen * Math.cos(angle + Math.PI/6), y: y2 - headLen * Math.sin(angle + Math.PI/6) }
+              ], { color: rgb(...hexToRgb(ann.color)), thickness: ann.strokeWidth * scaleFactor });
+            }
+          }
+        }
+
+        const pdfBytes = await pdfDocLib.save();
+        downloadBlob(pdfBytes, 'annotated.pdf', 'application/pdf');
+        showToast('PDF downloaded', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to generate PDF', 'error');
+      }
+    });
+
+    function hexToRgb(hex) {
+      if (hex === 'transparent') return [1, 1, 1];
+      const r = parseInt(hex.slice(1, 3), 16) / 255;
+      const g = parseInt(hex.slice(3, 5), 16) / 255;
+      const b = parseInt(hex.slice(5, 7), 16) / 255;
+      return [r, g, b];
+    }
+
+    function downloadBlob(data, filename, type) {
+      const blob = new Blob([data], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+      return (bytes/(1024*1024)).toFixed(1) + ' MB';
+    }
+
+    function showToast(message, type = 'info') {
+      toast.textContent = message;
+      toast.className = 'toast ' + type + ' show';
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+</html>
