@@ -836,9 +836,9 @@
       const ann = pageAnn.elements[pageAnn.elements.length - 1];
 
       if (currentTool === 'draw' || currentTool === 'highlight') {
-        ann.path = [...drawPath];
         ann.x = Math.min(...drawPath.map(p => p.x));
         ann.y = Math.min(...drawPath.map(p => p.y));
+        ann.path = drawPath.map(p => ({ x: p.x - ann.x, y: p.y - ann.y }));
         ann.width = Math.max(...drawPath.map(p => p.x)) - ann.x;
         ann.height = Math.max(...drawPath.map(p => p.y)) - ann.y;
         ann.color = strokeColor;
@@ -912,10 +912,15 @@
     });
 
     // Download original PDF
-    downloadBtn.addEventListener('click', () => {
+    downloadBtn.addEventListener('click', async () => {
       if (!pdfDoc) return;
-      // We need to fetch the original file again - for simplicity, we'll just save the annotated version
-      downloadAnnotatedBtn.click();
+      const name = fileName.textContent || 'original.pdf';
+      try {
+        downloadBlob(await pdfDoc.getData(), name, 'application/pdf');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to download PDF', 'error');
+      }
     });
 
     // Download annotated PDF
@@ -924,7 +929,7 @@
       showToast('Generating PDF...', 'info');
       try {
         // Load original PDF into pdf-lib
-        const originalData = await (await fetch(pdfDoc._pdfInfo._data?.url || pdfDoc._pdfInfo._data?.data)).arrayBuffer();
+        const originalData = await pdfDoc.getData();
         const pdfDocLib = await PDFDocument.load(originalData);
         const pages = pdfDocLib.getPages();
 
@@ -935,12 +940,7 @@
           const { width, height } = page.getSize();
 
           for (const ann of pageAnn.elements) {
-            // Convert coordinates (annotation layer uses PDF page coordinates scaled)
-            const scaleX = width / page.getViewport({ scale: 1 }).width;
-            const scaleY = height / page.getViewport({ scale: 1 }).height;
-            // Actually, we need to match the rendering scale
-            const viewport = (await pdfDoc.getPage(i + 1)).getViewport({ scale });
-            const scaleFactor = width / viewport.width;
+            const scaleFactor = 1 / scale;
 
             const x = ann.x * scaleFactor;
             const y = height - (ann.y * scaleFactor) - (ann.height * scaleFactor);
@@ -962,8 +962,9 @@
             } else if (ann.type === 'draw' || ann.type === 'highlight') {
               // Draw path as lines
               if (ann.path && ann.path.length > 1) {
-                const pts = ann.path.map(p => ({ x: p.x * scaleFactor + x, y: height - (p.y * scaleFactor) - y }));
-                page.drawLines(pts, {
+                const pts = ann.path.map(p => ({ x: p.x * scaleFactor + x, y: height - (ann.y + p.y) * scaleFactor }));
+                for (let j = 1; j < pts.length; j++) page.drawLine({
+                  start: pts[j - 1], end: pts[j],
                   color: rgb(...hexToRgb(ann.color)),
                   thickness: ann.strokeWidth * scaleFactor,
                   opacity: ann.type === 'highlight' ? 0.3 : 1
@@ -979,11 +980,10 @@
               // Arrowhead
               const angle = Math.atan2(0, w);
               const headLen = Math.max(10, ann.strokeWidth * scaleFactor * 3);
-              page.drawLines([
-                { x: x2, y: y2 },
+              for (const end of [
                 { x: x2 - headLen * Math.cos(angle - Math.PI/6), y: y2 - headLen * Math.sin(angle - Math.PI/6) },
                 { x: x2 - headLen * Math.cos(angle + Math.PI/6), y: y2 - headLen * Math.sin(angle + Math.PI/6) }
-              ], { color: rgb(...hexToRgb(ann.color)), thickness: ann.strokeWidth * scaleFactor });
+              ]) page.drawLine({ start: { x: x2, y: y2 }, end, color: rgb(...hexToRgb(ann.color)), thickness: ann.strokeWidth * scaleFactor });
             }
           }
         }
@@ -1010,7 +1010,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = filename; a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function formatBytes(bytes) {
